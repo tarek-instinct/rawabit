@@ -47,7 +47,12 @@
         <div id="tag-edit-controls" class="tag-edit-controls"></div>
         <button type="button" id="clear-tag-filter" class="clear-tag-filter" hidden>إلغاء التصفية</button>
       </div>
+      <div class="search-field">
+        <label for="favorites-only">المفضلة فقط</label>
+        <input id="favorites-only" name="favorites-only" type="checkbox" aria-controls="links-list">
+      </div>
       <p id="empty-message" role="status" hidden>لا توجد روابط محفوظة بعد.</p>
+      <p id="favorites-empty-message" role="status" hidden>لا توجد روابط في المفضلة.</p>
       <p id="search-empty-message" role="status" hidden>لا توجد نتائج مطابقة للبحث.</p>
       <ul id="links-list" class="links-list"></ul>
     </section>

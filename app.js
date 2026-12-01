@@ -318,11 +318,16 @@
     return true;
   }
 
-  function renderLinks(links, totalCount) {
+  function renderLinks(links, totalCount, favoriteCount) {
     const list = document.getElementById('links-list');
     if (!list) return;
     list.textContent = '';
-    const ordered = Array.from(links || []).sort((left, right) => {
+    const source = Array.isArray(links) ? links : [];
+    const hasFavorite = typeof favoriteCount === 'number'
+      ? favoriteCount > 0
+      : source.some((link) => link !== null && typeof link === 'object' &&
+        !Array.isArray(link) && link.favorite === true);
+    const ordered = filterLinksByFavorite(source).slice().sort((left, right) => {
       const a = left && typeof left === 'object' ? String(left.createdAt || '') : '';
       const b = right && typeof right === 'object' ? String(right.createdAt || '') : '';
       if (a < b) return 1;
@@ -390,13 +395,17 @@
       list.appendChild(item);
       rendered += 1;
     }
-    const total = typeof totalCount === 'number'
-      ? totalCount
-      : (Array.isArray(links) ? links.length : 0);
+    const total = typeof totalCount === 'number' ? totalCount : source.length;
+    let state = 'results';
+    if (rendered > 0) state = 'none';
+    else if (total === 0) state = 'empty';
+    else if (isFavoritesOnly() && !hasFavorite) state = 'favorites';
     const empty = document.getElementById('empty-message');
-    if (empty) empty.hidden = rendered > 0 || total > 0;
+    if (empty) empty.hidden = state !== 'empty';
+    const noFavorites = document.getElementById('favorites-empty-message');
+    if (noFavorites) noFavorites.hidden = state !== 'favorites';
     const noResults = document.getElementById('search-empty-message');
-    if (noResults) noResults.hidden = rendered > 0 || total === 0;
+    if (noResults) noResults.hidden = state !== 'results';
   }
 
   function handleRenameTagClick(event) {
@@ -539,12 +548,31 @@
     return true;
   }
 
+  function isFavoritesOnly() {
+    const control = document.getElementById('favorites-only');
+    return !!(control && control.checked === true);
+  }
+
+  function filterLinksByFavorite(links) {
+    const source = Array.isArray(links) ? links : [];
+    if (!isFavoritesOnly()) return source;
+    return source.filter((link) => link !== null && typeof link === 'object' &&
+      !Array.isArray(link) && link.favorite === true);
+  }
+
+  function handleFavoritesChange() {
+    refreshView();
+    return true;
+  }
+
   function refreshView() {
     const links = loadLinks();
     if (activeTag !== null && collectTags(links).indexOf(activeTag) === -1) activeTag = null;
     renderTags(links);
     const byTag = filterLinksByTag(links, activeTag);
-    renderLinks(filterLinksByQuery(byTag, searchQuery), links.length);
+    const favoriteCount = links.filter((link) => link !== null && typeof link === 'object' &&
+      !Array.isArray(link) && link.favorite === true).length;
+    renderLinks(filterLinksByQuery(byTag, searchQuery), links.length, favoriteCount);
   }
 
   function handleSubmit(event) {
@@ -617,6 +645,8 @@
     if (clear) clear.addEventListener('click', handleClearTagFilter);
     const search = document.getElementById('search-input');
     if (search) search.addEventListener('input', handleSearchInput);
+    const favorites = document.getElementById('favorites-only');
+    if (favorites) favorites.addEventListener('change', handleFavoritesChange);
     refreshView();
     document.documentElement.dataset.appReady = 'true';
   }
@@ -645,6 +675,9 @@
     handleDeleteTagClick,
     filterLinksByTag,
     filterLinksByQuery,
+    isFavoritesOnly,
+    filterLinksByFavorite,
+    handleFavoritesChange,
     matchesQuery,
     handleSearchInput,
     refreshView,

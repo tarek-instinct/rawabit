@@ -19,7 +19,22 @@
     } catch (error) {
       return [];
     }
-    return Array.isArray(parsed) ? parsed : [];
+    if (!Array.isArray(parsed)) return [];
+    return parsed.map((record) => {
+      if (record === null || typeof record !== 'object' || Array.isArray(record) ||
+          Array.isArray(record.tags)) {
+        return record;
+      }
+      return {
+        id: record.id,
+        url: record.url,
+        title: record.title,
+        note: record.note,
+        tags: [],
+        favorite: record.favorite,
+        createdAt: record.createdAt
+      };
+    });
   }
 
   function isValidRecord(record) {

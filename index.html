@@ -38,12 +38,17 @@
     </section>
     <section aria-labelledby="links-heading">
       <h2 id="links-heading">الروابط المحفوظة</h2>
+      <div class="search-field">
+        <label for="search-input">ابحث في الروابط</label>
+        <input id="search-input" name="search" type="text" placeholder="ابحث بالعنوان أو الملاحظة أو الرابط أو الوسم" autocomplete="off">
+      </div>
       <div id="tag-filter" class="tag-filter" hidden>
         <div id="tag-controls" class="tag-controls"></div>
         <div id="tag-edit-controls" class="tag-edit-controls"></div>
         <button type="button" id="clear-tag-filter" class="clear-tag-filter" hidden>إلغاء التصفية</button>
       </div>
       <p id="empty-message" role="status" hidden>لا توجد روابط محفوظة بعد.</p>
+      <p id="search-empty-message" role="status" hidden>لا توجد نتائج مطابقة للبحث.</p>
       <ul id="links-list" class="links-list"></ul>
     </section>
   </main>

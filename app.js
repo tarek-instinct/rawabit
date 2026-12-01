@@ -5,6 +5,7 @@
   const TAG_SPLIT = /[,،]/;
   let editingId = null;
   let activeTag = null;
+  let searchQuery = '';
 
   function loadLinks() {
     let raw;
@@ -317,7 +318,7 @@
     return true;
   }
 
-  function renderLinks(links) {
+  function renderLinks(links, totalCount) {
     const list = document.getElementById('links-list');
     if (!list) return;
     list.textContent = '';
@@ -389,8 +390,13 @@
       list.appendChild(item);
       rendered += 1;
     }
+    const total = typeof totalCount === 'number'
+      ? totalCount
+      : (Array.isArray(links) ? links.length : 0);
     const empty = document.getElementById('empty-message');
-    if (empty) empty.hidden = rendered > 0;
+    if (empty) empty.hidden = rendered > 0 || total > 0;
+    const noResults = document.getElementById('search-empty-message');
+    if (noResults) noResults.hidden = rendered > 0 || total === 0;
   }
 
   function handleRenameTagClick(event) {
@@ -500,11 +506,45 @@
       !Array.isArray(link) && Array.isArray(link.tags) && link.tags.indexOf(tag) !== -1);
   }
 
+  function searchableText(value) {
+    return typeof value === 'string' ? value.toLowerCase() : '';
+  }
+
+  function matchesQuery(link, needle) {
+    if (link === null || typeof link !== 'object' || Array.isArray(link)) return false;
+    if (searchableText(link.title).includes(needle)) return true;
+    if (searchableText(link.note).includes(needle)) return true;
+    if (searchableText(link.url).includes(needle)) return true;
+    if (Array.isArray(link.tags)) {
+      for (const tag of link.tags) {
+        if (searchableText(tag).includes(needle)) return true;
+      }
+    }
+    return false;
+  }
+
+  function filterLinksByQuery(links, query) {
+    const source = Array.isArray(links) ? links : [];
+    const needle = typeof query === 'string' ? query.trim().toLowerCase() : '';
+    if (!needle) return source;
+    return source.filter((link) => matchesQuery(link, needle));
+  }
+
+  function handleSearchInput(event) {
+    const input = event && event.currentTarget && typeof event.currentTarget.value === 'string'
+      ? event.currentTarget
+      : document.getElementById('search-input');
+    searchQuery = input && typeof input.value === 'string' ? input.value : '';
+    refreshView();
+    return true;
+  }
+
   function refreshView() {
     const links = loadLinks();
     if (activeTag !== null && collectTags(links).indexOf(activeTag) === -1) activeTag = null;
     renderTags(links);
-    renderLinks(filterLinksByTag(links, activeTag));
+    const byTag = filterLinksByTag(links, activeTag);
+    renderLinks(filterLinksByQuery(byTag, searchQuery), links.length);
   }
 
   function handleSubmit(event) {
@@ -575,6 +615,8 @@
     if (cancel) cancel.addEventListener('click', cancelEdit);
     const clear = document.getElementById('clear-tag-filter');
     if (clear) clear.addEventListener('click', handleClearTagFilter);
+    const search = document.getElementById('search-input');
+    if (search) search.addEventListener('input', handleSearchInput);
     refreshView();
     document.documentElement.dataset.appReady = 'true';
   }
@@ -602,6 +644,9 @@
     handleRenameTagClick,
     handleDeleteTagClick,
     filterLinksByTag,
+    filterLinksByQuery,
+    matchesQuery,
+    handleSearchInput,
     refreshView,
     startEdit,
     cancelEdit,

@@ -532,7 +532,8 @@
       const item = document.createElement('li');
       if (link.favorite === true) item.classList.add('is-favorite');
       const anchor = document.createElement('a');
-      anchor.textContent = typeof link.title === 'string' ? link.title : '';
+      const title = typeof link.title === 'string' ? link.title : '';
+      anchor.textContent = title;
       const safeUrl = validateUrl(link.url);
       if (safeUrl) {
         anchor.setAttribute('href', safeUrl);
@@ -564,8 +565,8 @@
         favoriteButton.setAttribute('data-id', link.id);
         favoriteButton.setAttribute('aria-pressed', link.favorite === true ? 'true' : 'false');
         favoriteButton.setAttribute('aria-label', link.favorite === true
-          ? 'إزالة الرابط من المفضلة'
-          : 'إضافة الرابط إلى المفضلة');
+          ? 'إزالة الرابط «' + title + '» من المفضلة'
+          : 'إضافة الرابط «' + title + '» إلى المفضلة');
         favoriteButton.textContent = link.favorite === true ? '★ مفضلة' : '☆ إضافة إلى المفضلة';
         favoriteButton.addEventListener('click', handleFavoriteClick);
         item.appendChild(favoriteButton);
@@ -574,6 +575,7 @@
         editButton.className = 'link-edit';
         editButton.textContent = 'تعديل';
         editButton.setAttribute('data-id', link.id);
+        editButton.setAttribute('aria-label', 'تعديل الرابط «' + title + '»');
         editButton.addEventListener('click', () => startEdit(link.id));
         item.appendChild(editButton);
         const deleteButton = document.createElement('button');
@@ -581,6 +583,7 @@
         deleteButton.className = 'link-delete';
         deleteButton.textContent = 'حذف';
         deleteButton.setAttribute('data-id', link.id);
+        deleteButton.setAttribute('aria-label', 'حذف الرابط «' + title + '»');
         deleteButton.addEventListener('click', handleDeleteClick);
         item.appendChild(deleteButton);
       }
@@ -656,6 +659,7 @@
       button.className = 'tag-control';
       button.setAttribute('data-tag', tag);
       button.setAttribute('aria-pressed', tag === activeTag ? 'true' : 'false');
+      button.setAttribute('aria-label', 'تصفية الروابط بوسم: ' + tag);
       button.textContent = 'تصفية بوسم: ' + tag;
       button.addEventListener('click', () => handleTagClick(tag));
       controls.appendChild(button);

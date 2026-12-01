@@ -99,6 +99,12 @@ function storedRecords(storage) {
   return JSON.parse(JSON.stringify(JSON.parse(storage.getItem(KEY))));
 }
 
+function favoriteLabel(favorite, title) {
+  return favorite
+    ? 'إزالة الرابط «' + title + '» من المفضلة'
+    : 'إضافة الرابط «' + title + '» إلى المفضلة';
+}
+
 test('one click writes once, re-renders and keeps the state after a fresh jsdom load', async () => {
   const storage = makeStorage(JSON.stringify(records));
   const pageOne = await boot(storage);
@@ -108,7 +114,7 @@ test('one click writes once, re-renders and keeps the state after a fresh jsdom 
   assert.deepEqual(state(pageOne, 'a'), {
     favorite: false,
     pressed: 'false',
-    label: 'إضافة الرابط إلى المفضلة'
+    label: favoriteLabel(false, 'عنوان a')
   });
 
   clickFavorite(pageOne, 'a');
@@ -120,7 +126,7 @@ test('one click writes once, re-renders and keeps the state after a fresh jsdom 
   assert.deepEqual(state(pageOne, 'a'), {
     favorite: true,
     pressed: 'true',
-    label: 'إزالة الرابط من المفضلة'
+    label: favoriteLabel(true, 'عنوان a')
   }, 'renderLinks ran again after the write');
   assert.equal(docOne.getElementById('error-message').textContent, '');
   const raw = storage.getItem(KEY);
@@ -150,7 +156,7 @@ test('two clicks restore the original boolean with exactly one write per click',
   assert.deepEqual(state(dom, 'a'), {
     favorite: false,
     pressed: 'false',
-    label: 'إضافة الرابط إلى المفضلة'
+    label: favoriteLabel(false, 'عنوان a')
   });
   dom.window.close();
 });

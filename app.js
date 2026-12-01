@@ -4,6 +4,7 @@
   const STORAGE_KEY = 'rawabit.links';
   const TAG_SPLIT = /[,،]/;
   let editingId = null;
+  let activeTag = null;
 
   function loadLinks() {
     let raw;
@@ -79,6 +80,23 @@
     for (const part of String(value == null ? '' : value).split(TAG_SPLIT)) {
       const tag = part.trim();
       if (tag && !seen[tag]) {
+        seen[tag] = true;
+        tags.push(tag);
+      }
+    }
+    return tags;
+  }
+
+  function collectTags(links) {
+    const source = arguments.length > 0 ? links : loadLinks();
+    const seen = Object.create(null);
+    const tags = [];
+    if (!Array.isArray(source)) return tags;
+    for (const record of source) {
+      if (record === null || typeof record !== 'object' || Array.isArray(record)) continue;
+      if (!Array.isArray(record.tags)) continue;
+      for (const tag of record.tags) {
+        if (typeof tag !== 'string' || seen[tag]) continue;
         seen[tag] = true;
         tags.push(tag);
       }
@@ -212,7 +230,7 @@
       return false;
     }
     if (editingId === id) cancelEdit();
-    renderLinks(loadLinks());
+    refreshView();
     showError('');
     showStatus('تم حذف الرابط بنجاح.');
     return true;
@@ -230,7 +248,7 @@
       return false;
     }
     showError('');
-    renderLinks(loadLinks());
+    refreshView();
     return true;
   }
 
@@ -310,6 +328,58 @@
     if (empty) empty.hidden = rendered > 0;
   }
 
+  function renderTagControls(tags) {
+    const controls = document.getElementById('tag-controls');
+    if (!controls) return;
+    const list = Array.isArray(tags) ? tags : collectTags();
+    controls.textContent = '';
+    for (const tag of list) {
+      if (typeof tag !== 'string') continue;
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.className = 'tag-control';
+      button.setAttribute('data-tag', tag);
+      button.setAttribute('aria-pressed', tag === activeTag ? 'true' : 'false');
+      button.textContent = 'تصفية بوسم: ' + tag;
+      button.addEventListener('click', () => handleTagClick(tag));
+      controls.appendChild(button);
+    }
+    const bar = document.getElementById('tag-filter');
+    if (bar) bar.hidden = list.length === 0;
+  }
+
+  function renderTags(links) {
+    renderTagControls(collectTags(links));
+    const clear = document.getElementById('clear-tag-filter');
+    if (clear) clear.hidden = activeTag === null;
+  }
+
+  function handleTagClick(tag) {
+    if (typeof tag !== 'string') return false;
+    activeTag = activeTag === tag ? null : tag;
+    refreshView();
+    return true;
+  }
+
+  function handleClearTagFilter() {
+    activeTag = null;
+    refreshView();
+    return true;
+  }
+
+  function filterLinksByTag(links, tag) {
+    if (!Array.isArray(links) || tag === null) return links || [];
+    return links.filter((link) => link !== null && typeof link === 'object' &&
+      !Array.isArray(link) && Array.isArray(link.tags) && link.tags.indexOf(tag) !== -1);
+  }
+
+  function refreshView() {
+    const links = loadLinks();
+    if (activeTag !== null && collectTags(links).indexOf(activeTag) === -1) activeTag = null;
+    renderTags(links);
+    renderLinks(filterLinksByTag(links, activeTag));
+  }
+
   function handleSubmit(event) {
     event.preventDefault();
     clearMessages();
@@ -344,7 +414,7 @@
         return;
       }
       cancelEdit();
-      renderLinks(loadLinks());
+      refreshView();
       showStatus('تم حفظ التعديل بنجاح.');
       return;
     }
@@ -367,7 +437,7 @@
     }
 
     form.reset();
-    renderLinks(links);
+    refreshView();
     showStatus('تمت إضافة الرابط بنجاح.');
   }
 
@@ -376,7 +446,9 @@
     if (form) form.addEventListener('submit', handleSubmit);
     const cancel = document.getElementById('cancel-edit');
     if (cancel) cancel.addEventListener('click', cancelEdit);
-    renderLinks(loadLinks());
+    const clear = document.getElementById('clear-tag-filter');
+    if (clear) clear.addEventListener('click', handleClearTagFilter);
+    refreshView();
     document.documentElement.dataset.appReady = 'true';
   }
 
@@ -386,6 +458,7 @@
     saveLinks,
     validateUrl,
     splitTags,
+    collectTags,
     isValidRecord,
     findLinkIndex,
     updateLinkById,
@@ -393,6 +466,12 @@
     toggleFavoriteById,
     handleFavoriteClick,
     renderLinks,
+    renderTagControls,
+    renderTags,
+    handleTagClick,
+    handleClearTagFilter,
+    filterLinksByTag,
+    refreshView,
     startEdit,
     cancelEdit,
     handleSubmit,

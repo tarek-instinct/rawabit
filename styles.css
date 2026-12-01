@@ -96,6 +96,11 @@ button {
   background: #fff;
 }
 
+.links-list > li.is-favorite {
+  border-color: #d39b00;
+  background: #fff8e1;
+}
+
 .links-list > li > a {
   font-weight: 600;
 }
@@ -118,6 +123,14 @@ button {
   padding-inline: 0.5rem;
   border-radius: 1rem;
   background: #eee;
+  font-size: 0.875rem;
+}
+
+.link-favorite {
+  margin-block-start: 0.5rem;
+  margin-inline-end: 0.5rem;
+  padding-inline: 0.75rem;
+  padding-block: 0.25rem;
   font-size: 0.875rem;
 }
 

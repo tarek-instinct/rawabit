@@ -117,6 +117,27 @@
     return saveLinks(next);
   }
 
+  function toggleFavoriteById(id) {
+    const links = loadLinks();
+    const index = findLinkIndex(links, id);
+    if (index < 0) return false;
+    const original = links[index];
+    if (!isValidRecord(original)) return false;
+    const updated = {
+      id: original.id,
+      url: original.url,
+      title: original.title,
+      note: original.note,
+      tags: original.tags,
+      favorite: !original.favorite,
+      createdAt: original.createdAt
+    };
+    if (!isValidRecord(updated)) return false;
+    const next = links.slice();
+    next[index] = updated;
+    return saveLinks(next);
+  }
+
   function showError(message) {
     document.getElementById('error-message').textContent = message;
   }
@@ -180,6 +201,22 @@
     return true;
   }
 
+  function handleFavoriteClick(event) {
+    const button = event.currentTarget;
+    const id = button && typeof button.getAttribute === 'function' ? button.getAttribute('data-id') : null;
+    if (typeof id !== 'string' || !id) {
+      showError('تعذر تحديد الرابط المطلوب تحديثه.');
+      return false;
+    }
+    if (!toggleFavoriteById(id)) {
+      showError('تعذر تحديث المفضلة. الرابط غير موجود أو تعذرت الكتابة في التخزين.');
+      return false;
+    }
+    showError('');
+    renderLinks(loadLinks());
+    return true;
+  }
+
   function renderLinks(links) {
     const list = document.getElementById('links-list');
     if (!list) return;
@@ -195,6 +232,7 @@
     for (const link of ordered) {
       if (!link || typeof link !== 'object' || Array.isArray(link)) continue;
       const item = document.createElement('li');
+      if (link.favorite === true) item.classList.add('is-favorite');
       const anchor = document.createElement('a');
       anchor.textContent = typeof link.title === 'string' ? link.title : '';
       const safeUrl = validateUrl(link.url);
@@ -222,6 +260,17 @@
         if (tagList.children.length) item.appendChild(tagList);
       }
       if (typeof link.id === 'string') {
+        const favoriteButton = document.createElement('button');
+        favoriteButton.type = 'button';
+        favoriteButton.className = 'link-favorite';
+        favoriteButton.setAttribute('data-id', link.id);
+        favoriteButton.setAttribute('aria-pressed', link.favorite === true ? 'true' : 'false');
+        favoriteButton.setAttribute('aria-label', link.favorite === true
+          ? 'إزالة الرابط من المفضلة'
+          : 'إضافة الرابط إلى المفضلة');
+        favoriteButton.textContent = link.favorite === true ? '★ مفضلة' : '☆ إضافة إلى المفضلة';
+        favoriteButton.addEventListener('click', handleFavoriteClick);
+        item.appendChild(favoriteButton);
         const editButton = document.createElement('button');
         editButton.type = 'button';
         editButton.className = 'link-edit';
@@ -324,6 +373,8 @@
     findLinkIndex,
     updateLinkById,
     deleteLinkById,
+    toggleFavoriteById,
+    handleFavoriteClick,
     renderLinks,
     startEdit,
     cancelEdit,

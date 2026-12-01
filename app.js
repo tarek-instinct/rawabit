@@ -169,8 +169,13 @@
     const title = anchor ? anchor.textContent : '';
     const message = 'هل تريد حذف الرابط «' + title + '»؟ لا يمكن التراجع عن ذلك.';
     if (!window.confirm(message)) return false;
-    if (!deleteLinkById(id)) return false;
+    if (!deleteLinkById(id)) {
+      showError('تعذر حذف الرابط. الرابط غير موجود أو تعذرت الكتابة في التخزين.');
+      return false;
+    }
+    if (editingId === id) cancelEdit();
     renderLinks(loadLinks());
+    showError('');
     showStatus('تم حذف الرابط بنجاح.');
     return true;
   }

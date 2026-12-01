@@ -74,3 +74,49 @@ button {
   margin-block-start: 0.75rem;
   color: #b00020;
 }
+
+[hidden] {
+  display: none !important;
+}
+
+.links-list {
+  direction: rtl;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.links-list > li {
+  padding: 0.75rem;
+  border: 1px solid #ddd;
+  border-radius: 0.5rem;
+  background: #fff;
+}
+
+.links-list > li > a {
+  font-weight: 600;
+}
+
+.link-note {
+  margin-inline-start: 0.5rem;
+  color: #555;
+}
+
+.link-tags {
+  list-style: none;
+  margin-block-start: 0.5rem;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem;
+}
+
+.link-tags > li {
+  padding-inline: 0.5rem;
+  border-radius: 1rem;
+  background: #eee;
+  font-size: 0.875rem;
+}

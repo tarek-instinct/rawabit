@@ -87,21 +87,50 @@
 
   function renderLinks(links) {
     const list = document.getElementById('links-list');
+    if (!list) return;
     list.textContent = '';
-    for (const link of links) {
+    const ordered = Array.from(links || []).sort((left, right) => {
+      const a = left && typeof left === 'object' ? String(left.createdAt || '') : '';
+      const b = right && typeof right === 'object' ? String(right.createdAt || '') : '';
+      if (a < b) return 1;
+      if (a > b) return -1;
+      return 0;
+    });
+    let rendered = 0;
+    for (const link of ordered) {
+      if (!link || typeof link !== 'object' || Array.isArray(link)) continue;
       const item = document.createElement('li');
       const anchor = document.createElement('a');
-      anchor.textContent = link.title;
+      anchor.textContent = typeof link.title === 'string' ? link.title : '';
       const safeUrl = validateUrl(link.url);
-      if (safeUrl) anchor.setAttribute('href', safeUrl);
+      if (safeUrl) {
+        anchor.setAttribute('href', safeUrl);
+        anchor.setAttribute('target', '_blank');
+        anchor.setAttribute('rel', 'noopener noreferrer');
+      }
       item.appendChild(anchor);
-      if (link.note) {
+      if (typeof link.note === 'string' && link.note.trim()) {
         const note = document.createElement('span');
-        note.textContent = ' — ' + link.note;
+        note.className = 'link-note';
+        note.textContent = link.note;
         item.appendChild(note);
       }
+      if (Array.isArray(link.tags) && link.tags.length) {
+        const tagList = document.createElement('ul');
+        tagList.className = 'link-tags';
+        for (const tag of link.tags) {
+          if (typeof tag !== 'string' || !tag) continue;
+          const tagItem = document.createElement('li');
+          tagItem.textContent = tag;
+          tagList.appendChild(tagItem);
+        }
+        if (tagList.children.length) item.appendChild(tagList);
+      }
       list.appendChild(item);
+      rendered += 1;
     }
+    const empty = document.getElementById('empty-message');
+    if (empty) empty.hidden = rendered > 0;
   }
 
   function handleSubmit(event) {
@@ -151,6 +180,7 @@
   function init() {
     const form = document.getElementById('add-link-form');
     if (form) form.addEventListener('submit', handleSubmit);
+    renderLinks(loadLinks());
     document.documentElement.dataset.appReady = 'true';
   }
 
@@ -161,6 +191,7 @@
     validateUrl,
     splitTags,
     isValidRecord,
+    renderLinks,
     handleSubmit,
     init
   };

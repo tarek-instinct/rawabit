@@ -120,3 +120,10 @@ button {
   background: #eee;
   font-size: 0.875rem;
 }
+
+.link-edit {
+  margin-block-start: 0.5rem;
+  padding-inline: 0.75rem;
+  padding-block: 0.25rem;
+  font-size: 0.875rem;
+}

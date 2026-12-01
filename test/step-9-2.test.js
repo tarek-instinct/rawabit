@@ -104,8 +104,8 @@ test('an empty note and empty tags add no content or stray punctuation', async (
   const item = dom.window.document.querySelector('#links-list > li');
   assert.equal(item.querySelector('.link-note'), null);
   assert.equal(item.querySelector('.link-tags'), null);
-  assert.equal(item.textContent, 'بدون ملاحظة');
-  assert.doesNotMatch(item.textContent, /—/);
+  assert.equal(item.querySelector('a').textContent, 'بدون ملاحظة');
+  assert.doesNotMatch(item.querySelector('a').textContent, /—/);
   dom.window.close();
 });
 

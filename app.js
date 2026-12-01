@@ -3,6 +3,7 @@
 
   const STORAGE_KEY = 'rawabit.links';
   const TAG_SPLIT = /[,،]/;
+  let editingId = null;
 
   function loadLinks() {
     let raw;
@@ -72,6 +73,42 @@
     return String(Date.now()) + '-' + Math.random().toString(36).slice(2, 10);
   }
 
+  function findLinkIndex(links, id) {
+    if (!Array.isArray(links) || typeof id !== 'string') return -1;
+    for (let index = 0; index < links.length; index += 1) {
+      const record = links[index];
+      if (record && typeof record === 'object' && !Array.isArray(record) &&
+          typeof record.id === 'string' && record.id === id) {
+        return index;
+      }
+    }
+    return -1;
+  }
+
+  function updateLinkById(id, values) {
+    const links = loadLinks();
+    const index = findLinkIndex(links, id);
+    if (index < 0) return false;
+    const input = values && typeof values === 'object' ? values : {};
+    const url = validateUrl(input.url);
+    const title = typeof input.title === 'string' ? input.title.trim() : '';
+    if (!url || !title) return false;
+    const original = links[index];
+    const updated = {
+      id: original.id,
+      url: url,
+      title: title,
+      note: typeof input.note === 'string' ? input.note.trim() : '',
+      tags: splitTags(input.tags),
+      favorite: original.favorite,
+      createdAt: original.createdAt
+    };
+    if (!isValidRecord(updated)) return false;
+    const next = links.slice();
+    next[index] = updated;
+    return saveLinks(next);
+  }
+
   function showError(message) {
     document.getElementById('error-message').textContent = message;
   }
@@ -83,6 +120,36 @@
   function clearMessages() {
     showError('');
     showStatus('');
+  }
+
+  function startEdit(id) {
+    const links = loadLinks();
+    const index = findLinkIndex(links, id);
+    if (index < 0) {
+      showError('تعذر العثور على الرابط المطلوب تعديله.');
+      return false;
+    }
+    const link = links[index];
+    document.getElementById('url').value = typeof link.url === 'string' ? link.url : '';
+    document.getElementById('title').value = typeof link.title === 'string' ? link.title : '';
+    document.getElementById('note').value = typeof link.note === 'string' ? link.note : '';
+    document.getElementById('tags').value = Array.isArray(link.tags) ? link.tags.join('، ') : '';
+    editingId = link.id;
+    document.getElementById('submit-button').textContent = 'حفظ التعديل';
+    document.getElementById('add-link-heading').textContent = 'تعديل رابط';
+    document.getElementById('cancel-edit').hidden = false;
+    clearMessages();
+    return true;
+  }
+
+  function cancelEdit() {
+    editingId = null;
+    const form = document.getElementById('add-link-form');
+    if (form) form.reset();
+    document.getElementById('submit-button').textContent = 'إضافة';
+    document.getElementById('add-link-heading').textContent = 'إضافة رابط';
+    document.getElementById('cancel-edit').hidden = true;
+    clearMessages();
   }
 
   function renderLinks(links) {
@@ -126,6 +193,15 @@
         }
         if (tagList.children.length) item.appendChild(tagList);
       }
+      if (typeof link.id === 'string') {
+        const editButton = document.createElement('button');
+        editButton.type = 'button';
+        editButton.className = 'link-edit';
+        editButton.textContent = 'تعديل';
+        editButton.setAttribute('data-id', link.id);
+        editButton.addEventListener('click', () => startEdit(link.id));
+        item.appendChild(editButton);
+      }
       list.appendChild(item);
       rendered += 1;
     }
@@ -155,6 +231,23 @@
       return;
     }
 
+    if (editingId !== null) {
+      const values = {
+        url: urlInput.value,
+        title: titleInput.value,
+        note: noteInput.value,
+        tags: tagsInput.value
+      };
+      if (!updateLinkById(editingId, values)) {
+        showError('تعذر حفظ التعديل. الرابط غير موجود أو تعذرت الكتابة في التخزين.');
+        return;
+      }
+      cancelEdit();
+      renderLinks(loadLinks());
+      showStatus('تم حفظ التعديل بنجاح.');
+      return;
+    }
+
     const link = {
       id: newId(),
       url: url,
@@ -180,6 +273,8 @@
   function init() {
     const form = document.getElementById('add-link-form');
     if (form) form.addEventListener('submit', handleSubmit);
+    const cancel = document.getElementById('cancel-edit');
+    if (cancel) cancel.addEventListener('click', cancelEdit);
     renderLinks(loadLinks());
     document.documentElement.dataset.appReady = 'true';
   }
@@ -191,7 +286,11 @@
     validateUrl,
     splitTags,
     isValidRecord,
+    findLinkIndex,
+    updateLinkById,
     renderLinks,
+    startEdit,
+    cancelEdit,
     handleSubmit,
     init
   };

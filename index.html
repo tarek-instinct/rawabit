@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>روابط</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <header>
+    <h1>روابط</h1>
+  </header>
+  <main>
+    <section aria-labelledby="add-link-heading">
+      <h2 id="add-link-heading">إضافة رابط</h2>
+      <form id="add-link-form">
+        <div>
+          <label for="url">الرابط</label>
+          <input id="url" name="url" type="url" required>
+        </div>
+        <div>
+          <label for="title">العنوان</label>
+          <input id="title" name="title" type="text" required>
+        </div>
+        <div>
+          <label for="note">ملاحظة</label>
+          <input id="note" name="note" type="text">
+        </div>
+        <div>
+          <label for="tags">الوسوم</label>
+          <input id="tags" name="tags" type="text">
+        </div>
+        <button type="submit">إضافة</button>
+      </form>
+      <p id="status-message" role="status"></p>
+      <p id="error-message" role="alert"></p>
+    </section>
+    <section aria-labelledby="links-heading">
+      <h2 id="links-heading">الروابط المحفوظة</h2>
+      <ul id="links-list"></ul>
+    </section>
+  </main>
+  <script src="app.js"></script>
+</body>
+</html>

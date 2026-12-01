@@ -21,16 +21,18 @@
     }
     if (!Array.isArray(parsed)) return [];
     return parsed.map((record) => {
-      if (record === null || typeof record !== 'object' || Array.isArray(record) ||
-          Array.isArray(record.tags)) {
+      if (record === null || typeof record !== 'object' || Array.isArray(record)) {
         return record;
       }
+      const tags = Array.isArray(record.tags)
+        ? record.tags.filter((tag) => typeof tag === 'string')
+        : [];
       return {
         id: record.id,
         url: record.url,
         title: record.title,
         note: record.note,
-        tags: [],
+        tags: tags,
         favorite: record.favorite,
         createdAt: record.createdAt
       };

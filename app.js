@@ -107,7 +107,9 @@
     for (const entry of parsed) {
       const record = normalizeRecord(entry);
       if (!isValidRecord(record)) return null;
-      records.push(record);
+      const url = validateUrl(record.url);
+      if (!url) return null;
+      records.push(Object.assign({}, record, { url: url }));
     }
     return records;
   }

@@ -112,6 +112,7 @@ test('importing a JSON file merges records with one write and Arabic success', a
     tags: ['ثاني'],
     favorite: true
   });
+  const expected = { ...incoming, url: 'https://Example.com/Imported' };
 
   const { result, input } = await importFile(dom, 'links.json', JSON.stringify([incoming]));
 
@@ -121,10 +122,10 @@ test('importing a JSON file merges records with one write and Arabic success', a
   assert.match(doc.getElementById('status-message').textContent, ARABIC);
   assert.equal(input.value, '', 'the file field is cleared for a second pick');
   assert.equal(storage.setCalls.length, 1, 'exactly one write');
-  assert.equal(storage.getItem(KEY), JSON.stringify([existing, incoming]));
-  assert.deepEqual(JSON.parse(storage.getItem(KEY)), [existing, incoming]);
+  assert.equal(storage.getItem(KEY), JSON.stringify([existing, expected]));
+  assert.deepEqual(JSON.parse(storage.getItem(KEY)), [existing, expected]);
   const stored = JSON.parse(storage.getItem(KEY));
-  assert.equal(stored[1].url, ' https://Example.com/Imported ', 'URL kept as typed');
+  assert.equal(stored[1].url, 'https://Example.com/Imported', 'URL trimmed on import');
   assert.deepEqual(Object.keys(stored[1]),
     ['id', 'url', 'title', 'note', 'tags', 'favorite', 'createdAt']);
   const titles = Array.from(doc.querySelectorAll('#links-list > li > a'), (a) => a.textContent);

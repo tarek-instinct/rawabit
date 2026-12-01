@@ -92,6 +92,11 @@ test('parseImport rejects a file when any record is invalid, all or nothing', as
     { ...valid, id: '' },
     { ...valid, id: undefined },
     { ...valid, url: 5 },
+    { ...valid, url: 'javascript:alert(1)' },
+    { ...valid, url: 'data:text/html,<script>alert(1)</script>' },
+    { ...valid, url: 'ftp://example.com/file' },
+    { ...valid, url: 'example.com/path' },
+    { ...valid, url: '   ' },
     { ...valid, title: null },
     { ...valid, note: [] },
     { ...valid, favorite: 'yes' },
@@ -107,7 +112,7 @@ test('parseImport rejects a file when any record is invalid, all or nothing', as
   dom.window.close();
 });
 
-test('parseImport returns normalized valid records in canonical order and keeps URLs as typed', async () => {
+test('parseImport returns normalized valid records in canonical order and trims URLs', async () => {
   const storage = makeStorage();
   const { dom, errors } = await boot(storage);
   const parseImport = dom.window.Rawabit.parseImport;
@@ -128,7 +133,7 @@ test('parseImport returns normalized valid records in canonical order and keeps 
   assert.deepEqual(JSON.parse(JSON.stringify(result[0].tags)), ['ok', 'ثاني']);
   assert.deepEqual(JSON.parse(JSON.stringify(result[1].tags)), []);
   assert.deepEqual(JSON.parse(JSON.stringify(result[2].tags)), [], 'a string tag field is normalized');
-  assert.equal(result[1].url, '  https://Example.com/Path  ');
+  assert.equal(result[1].url, 'https://Example.com/Path');
   assert.deepEqual(JSON.parse(JSON.stringify(parseImport('[]'))), []);
   assert.equal(storage.getItem(KEY), null);
   assert.deepEqual(storage.setCalls, []);

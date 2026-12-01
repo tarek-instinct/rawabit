@@ -8,38 +8,44 @@
   let activeTag = null;
   let searchQuery = '';
 
-  function loadLinks() {
+  function normalizeRecord(record) {
+    if (record === null || typeof record !== 'object' || Array.isArray(record)) {
+      return record;
+    }
+    const tags = Array.isArray(record.tags)
+      ? record.tags.filter((tag) => typeof tag === 'string')
+      : [];
+    return {
+      id: record.id,
+      url: record.url,
+      title: record.title,
+      note: record.note,
+      tags: tags,
+      favorite: record.favorite,
+      createdAt: record.createdAt
+    };
+  }
+
+  function readStoredLinks() {
     let raw;
     try {
       raw = window.localStorage.getItem(STORAGE_KEY);
     } catch (error) {
-      return [];
+      return { readable: false, links: [] };
     }
-    if (typeof raw !== 'string') return [];
+    if (typeof raw !== 'string') return { readable: true, links: [] };
     let parsed;
     try {
       parsed = JSON.parse(raw);
     } catch (error) {
-      return [];
+      return { readable: false, links: [] };
     }
-    if (!Array.isArray(parsed)) return [];
-    return parsed.map((record) => {
-      if (record === null || typeof record !== 'object' || Array.isArray(record)) {
-        return record;
-      }
-      const tags = Array.isArray(record.tags)
-        ? record.tags.filter((tag) => typeof tag === 'string')
-        : [];
-      return {
-        id: record.id,
-        url: record.url,
-        title: record.title,
-        note: record.note,
-        tags: tags,
-        favorite: record.favorite,
-        createdAt: record.createdAt
-      };
-    });
+    if (!Array.isArray(parsed)) return { readable: false, links: [] };
+    return { readable: true, links: parsed.map(normalizeRecord) };
+  }
+
+  function loadLinks() {
+    return readStoredLinks().links;
   }
 
   function isValidRecord(record) {
@@ -64,8 +70,9 @@
   }
 
   function serializeLinks() {
-    const links = loadLinks();
-    if (!Array.isArray(links)) return { json: null, count: 0, excluded: 0 };
+    const stored = readStoredLinks();
+    if (!stored.readable) return { json: null, count: 0, excluded: 0, unreadable: true };
+    const links = stored.links;
     const records = [];
     let excluded = 0;
     for (const record of links) {
@@ -356,7 +363,11 @@
     }
     const result = serializeLinks();
     if (!result || typeof result.json !== 'string') {
-      showError('تعذر تصدير الروابط. البيانات المحفوظة غير صالحة.');
+      if (result && result.unreadable) {
+        showError('تعذر تصدير الروابط لأن البيانات المحفوظة تالفة أو غير قابلة للقراءة.');
+      } else {
+        showError('تعذر تصدير الروابط. البيانات المحفوظة غير صالحة.');
+      }
       return false;
     }
     if (result.count === 0) {

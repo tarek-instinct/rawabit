@@ -109,6 +109,14 @@
     return saveLinks(next);
   }
 
+  function deleteLinkById(id) {
+    const links = loadLinks();
+    const index = findLinkIndex(links, id);
+    if (index < 0) return false;
+    const next = links.slice(0, index).concat(links.slice(index + 1));
+    return saveLinks(next);
+  }
+
   function showError(message) {
     document.getElementById('error-message').textContent = message;
   }
@@ -150,6 +158,21 @@
     document.getElementById('add-link-heading').textContent = 'إضافة رابط';
     document.getElementById('cancel-edit').hidden = true;
     clearMessages();
+  }
+
+  function handleDeleteClick(event) {
+    const button = event.currentTarget;
+    const id = button && typeof button.getAttribute === 'function' ? button.getAttribute('data-id') : null;
+    if (typeof id !== 'string' || !id) return false;
+    const item = typeof button.closest === 'function' ? button.closest('li') : null;
+    const anchor = item ? item.querySelector('a') : null;
+    const title = anchor ? anchor.textContent : '';
+    const message = 'هل تريد حذف الرابط «' + title + '»؟ لا يمكن التراجع عن ذلك.';
+    if (!window.confirm(message)) return false;
+    if (!deleteLinkById(id)) return false;
+    renderLinks(loadLinks());
+    showStatus('تم حذف الرابط بنجاح.');
+    return true;
   }
 
   function renderLinks(links) {
@@ -201,6 +224,13 @@
         editButton.setAttribute('data-id', link.id);
         editButton.addEventListener('click', () => startEdit(link.id));
         item.appendChild(editButton);
+        const deleteButton = document.createElement('button');
+        deleteButton.type = 'button';
+        deleteButton.className = 'link-delete';
+        deleteButton.textContent = 'حذف';
+        deleteButton.setAttribute('data-id', link.id);
+        deleteButton.addEventListener('click', handleDeleteClick);
+        item.appendChild(deleteButton);
       }
       list.appendChild(item);
       rendered += 1;
@@ -288,6 +318,7 @@
     isValidRecord,
     findLinkIndex,
     updateLinkById,
+    deleteLinkById,
     renderLinks,
     startEdit,
     cancelEdit,

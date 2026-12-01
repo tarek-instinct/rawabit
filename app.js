@@ -2,6 +2,7 @@
   'use strict';
 
   const STORAGE_KEY = 'rawabit.links';
+  const MAX_IMPORT_SIZE = 1024 * 1024;
   const TAG_SPLIT = /[,،]/;
   const DUPLICATE_WARNING = 'هذا الرابط محفوظ مسبقاً. يمكنك حفظه مع ذلك.';
   let editingId = null;
@@ -91,6 +92,24 @@
       });
     }
     return { json: JSON.stringify(records, null, 2), count: records.length, excluded: excluded };
+  }
+
+  function parseImport(text) {
+    if (typeof text !== 'string') return null;
+    let parsed;
+    try {
+      parsed = JSON.parse(text);
+    } catch (error) {
+      return null;
+    }
+    if (!Array.isArray(parsed)) return null;
+    const records = [];
+    for (const entry of parsed) {
+      const record = normalizeRecord(entry);
+      if (!isValidRecord(record)) return null;
+      records.push(record);
+    }
+    return records;
   }
 
   function validateUrl(value) {
@@ -398,6 +417,85 @@
     if (result.excluded > 0) message += ' تم تجاهل ' + result.excluded + ' سجل غير صالح.';
     showStatus(message);
     return true;
+  }
+
+  function readImportFile(file) {
+    if (typeof file.text === 'function') return file.text();
+    return new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onload = () => resolve(String(reader.result == null ? '' : reader.result));
+      reader.onerror = () => reject(reader.error || new Error('file read failed'));
+      reader.readAsText(file);
+    });
+  }
+
+  async function handleImportChange(event) {
+    const input = event && event.currentTarget && event.currentTarget.getAttribute
+      ? event.currentTarget
+      : document.getElementById('import-file');
+    const file = input && input.files && input.files.length ? input.files[0] : null;
+    clearMessages();
+    try {
+      if (!file) {
+        showError('لم يتم اختيار ملف للاستيراد.');
+        return false;
+      }
+      if (file.size === 0) {
+        showError('الملف المختار فارغ.');
+        return false;
+      }
+      if (file.size > MAX_IMPORT_SIZE) {
+        showError('الملف كبير جداً. اختر ملفاً أصغر من ميجابايت.');
+        return false;
+      }
+      let text;
+      try {
+        text = await readImportFile(file);
+      } catch (error) {
+        showError('تعذر قراءة الملف المختار.');
+        return false;
+      }
+      const records = parseImport(text);
+      if (!records) {
+        showError('ملف الاستيراد غير صالح. يجب أن يحتوي على مصفوفة JSON من الروابط الصحيحة.');
+        return false;
+      }
+      const stored = readStoredLinks();
+      if (!stored.readable) {
+        showError('تعذر استيراد الروابط لأن البيانات المحفوظة تالفة أو غير قابلة للقراءة.');
+        return false;
+      }
+      const existing = stored.links;
+      const seen = Object.create(null);
+      const next = existing.slice();
+      let added = 0;
+      let skipped = 0;
+      for (const link of existing) {
+        if (link && typeof link.id === 'string') seen[link.id] = true;
+      }
+      for (const record of records) {
+        if (seen[record.id]) {
+          skipped += 1;
+          continue;
+        }
+        seen[record.id] = true;
+        next.push(record);
+        added += 1;
+      }
+      if (!saveLinks(next)) {
+        showError('تعذر حفظ الروابط المستوردة. لم يتم تغيير الروابط الموجودة.');
+        return false;
+      }
+      refreshView();
+      let message = added === 0
+        ? 'لم يتم استيراد روابط جديدة.'
+        : 'تم استيراد ' + added + ' من الروابط بنجاح.';
+      if (skipped > 0) message += ' تم تخطي ' + skipped + ' رابط مكرر.';
+      showStatus(message);
+      return true;
+    } finally {
+      if (input && typeof input.value === 'string') input.value = '';
+    }
   }
 
   function handleFavoriteClick(event) {
@@ -790,6 +888,8 @@
     if (sort) sort.addEventListener('change', handleSortChange);
     const exportButton = document.getElementById('export-links');
     if (exportButton) exportButton.addEventListener('click', handleExportClick);
+    const importField = document.getElementById('import-file');
+    if (importField) importField.addEventListener('change', handleImportChange);
     refreshView();
     document.documentElement.dataset.appReady = 'true';
   }
@@ -799,6 +899,7 @@
     loadLinks,
     saveLinks,
     serializeLinks,
+    parseImport,
     validateUrl,
     splitTags,
     collectTags,
@@ -811,6 +912,7 @@
     deleteTag,
     toggleFavoriteById,
     handleExportClick,
+    handleImportChange,
     handleFavoriteClick,
     renderLinks,
     renderTagControls,

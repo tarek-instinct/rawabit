@@ -327,13 +327,7 @@
       ? favoriteCount > 0
       : source.some((link) => link !== null && typeof link === 'object' &&
         !Array.isArray(link) && link.favorite === true);
-    const ordered = filterLinksByFavorite(source).slice().sort((left, right) => {
-      const a = left && typeof left === 'object' ? String(left.createdAt || '') : '';
-      const b = right && typeof right === 'object' ? String(right.createdAt || '') : '';
-      if (a < b) return 1;
-      if (a > b) return -1;
-      return 0;
-    });
+    const ordered = sortLinks(filterLinksByFavorite(source));
     let rendered = 0;
     for (const link of ordered) {
       if (!link || typeof link !== 'object' || Array.isArray(link)) continue;
@@ -565,6 +559,47 @@
     return true;
   }
 
+  function getSortOrder() {
+    const control = document.getElementById('sort-order');
+    const value = control && typeof control.value === 'string' ? control.value : '';
+    return value === 'oldest' || value === 'title' ? value : 'newest';
+  }
+
+  function recordText(record, field) {
+    if (!record || typeof record !== 'object' || Array.isArray(record)) return '';
+    const value = record[field];
+    return typeof value === 'string' ? value : '';
+  }
+
+  function compareText(left, right) {
+    if (left < right) return -1;
+    if (left > right) return 1;
+    return 0;
+  }
+
+  function compareCreation(left, right, order) {
+    const byDate = compareText(recordText(left, 'createdAt'), recordText(right, 'createdAt'));
+    if (byDate !== 0) return order === 'oldest' ? byDate : -byDate;
+    return compareText(recordText(left, 'id'), recordText(right, 'id'));
+  }
+
+  function sortLinks(links) {
+    const source = Array.isArray(links) ? links : [];
+    const order = getSortOrder();
+    if (order === 'title') {
+      return source.slice().sort((left, right) => {
+        const byTitle = recordText(left, 'title').localeCompare(recordText(right, 'title'), 'ar');
+        return byTitle !== 0 ? byTitle : compareCreation(left, right, 'newest');
+      });
+    }
+    return source.slice().sort((left, right) => compareCreation(left, right, order));
+  }
+
+  function handleSortChange() {
+    refreshView();
+    return true;
+  }
+
   function refreshView() {
     const links = loadLinks();
     if (activeTag !== null && collectTags(links).indexOf(activeTag) === -1) activeTag = null;
@@ -647,6 +682,8 @@
     if (search) search.addEventListener('input', handleSearchInput);
     const favorites = document.getElementById('favorites-only');
     if (favorites) favorites.addEventListener('change', handleFavoritesChange);
+    const sort = document.getElementById('sort-order');
+    if (sort) sort.addEventListener('change', handleSortChange);
     refreshView();
     document.documentElement.dataset.appReady = 'true';
   }
@@ -678,6 +715,9 @@
     isFavoritesOnly,
     filterLinksByFavorite,
     handleFavoritesChange,
+    getSortOrder,
+    sortLinks,
+    handleSortChange,
     matchesQuery,
     handleSearchInput,
     refreshView,

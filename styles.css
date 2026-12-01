@@ -164,6 +164,14 @@ button {
   gap: 0.5rem;
 }
 
+.tag-edit-controls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.tag-rename,
+.tag-delete,
 .tag-control,
 .clear-tag-filter {
   margin-block-start: 0;
@@ -179,4 +187,14 @@ button {
   border-color: #176b32;
   background: #176b32;
   color: #fff;
+}
+
+.tag-rename {
+  border-color: #176b32;
+  color: #176b32;
+}
+
+.tag-delete {
+  border-color: #b00020;
+  color: #b00020;
 }

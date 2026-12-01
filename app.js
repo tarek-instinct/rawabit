@@ -152,6 +152,71 @@
     return saveLinks(next);
   }
 
+  function renameTag(oldTag, newTag) {
+    const target = typeof oldTag === 'string' ? oldTag.trim() : '';
+    const cleaned = splitTags(newTag);
+    if (!target || cleaned.length !== 1) return false;
+    const replacement = cleaned[0];
+    const links = loadLinks();
+    let changed = false;
+    const next = [];
+    for (const record of links) {
+      if (!isValidRecord(record)) return false;
+      if (record.tags.indexOf(target) === -1) {
+        next.push(record);
+        continue;
+      }
+      const tags = [];
+      for (const tag of record.tags) {
+        const value = tag === target ? replacement : tag;
+        if (tags.indexOf(value) === -1) tags.push(value);
+      }
+      const updated = {
+        id: record.id,
+        url: record.url,
+        title: record.title,
+        note: record.note,
+        tags: tags,
+        favorite: record.favorite,
+        createdAt: record.createdAt
+      };
+      if (!isValidRecord(updated)) return false;
+      next.push(updated);
+      changed = true;
+    }
+    if (!changed) return false;
+    return saveLinks(next);
+  }
+
+  function deleteTag(tag) {
+    const target = typeof tag === 'string' ? tag.trim() : '';
+    if (!target) return false;
+    const links = loadLinks();
+    let changed = false;
+    const next = [];
+    for (const record of links) {
+      if (!isValidRecord(record)) return false;
+      if (record.tags.indexOf(target) === -1) {
+        next.push(record);
+        continue;
+      }
+      const updated = {
+        id: record.id,
+        url: record.url,
+        title: record.title,
+        note: record.note,
+        tags: record.tags.filter((value) => value !== target),
+        favorite: record.favorite,
+        createdAt: record.createdAt
+      };
+      if (!isValidRecord(updated)) return false;
+      next.push(updated);
+      changed = true;
+    }
+    if (!changed) return false;
+    return saveLinks(next);
+  }
+
   function toggleFavoriteById(id) {
     const links = loadLinks();
     const index = findLinkIndex(links, id);
@@ -328,11 +393,55 @@
     if (empty) empty.hidden = rendered > 0;
   }
 
+  function handleRenameTagClick(event) {
+    const button = event.currentTarget;
+    const tag = button && typeof button.getAttribute === 'function'
+      ? button.getAttribute('data-tag') : null;
+    if (typeof tag !== 'string' || !tag) return false;
+    clearMessages();
+    const answer = window.prompt('اكتب الاسم الجديد للوسم «' + tag + '»:');
+    if (answer === null || splitTags(answer).length !== 1) {
+      showError('تعذر إعادة تسمية الوسم. اكتب اسما واحدا غير فارغ.');
+      return false;
+    }
+    const replacement = splitTags(answer)[0];
+    const wasActive = activeTag === tag;
+    if (!renameTag(tag, answer)) {
+      showError('تعذر إعادة تسمية الوسم. الرابط غير موجود أو تعذرت الكتابة في التخزين.');
+      return false;
+    }
+    if (wasActive) activeTag = replacement;
+    refreshView();
+    showError('');
+    showStatus('تمت إعادة تسمية الوسم بنجاح.');
+    return true;
+  }
+
+  function handleDeleteTagClick(event) {
+    const button = event.currentTarget;
+    const tag = button && typeof button.getAttribute === 'function'
+      ? button.getAttribute('data-tag') : null;
+    if (typeof tag !== 'string' || !tag) return false;
+    clearMessages();
+    const message = 'هل تريد حذف الوسم «' + tag + '» من كل الروابط؟ لا يمكن التراجع عن ذلك.';
+    if (!window.confirm(message)) return false;
+    if (!deleteTag(tag)) {
+      showError('تعذر حذف الوسم. الوسم غير موجود أو تعذرت الكتابة في التخزين.');
+      return false;
+    }
+    refreshView();
+    showError('');
+    showStatus('تم حذف الوسم بنجاح.');
+    return true;
+  }
+
   function renderTagControls(tags) {
     const controls = document.getElementById('tag-controls');
     if (!controls) return;
+    const editControls = document.getElementById('tag-edit-controls');
     const list = Array.isArray(tags) ? tags : collectTags();
     controls.textContent = '';
+    if (editControls) editControls.textContent = '';
     for (const tag of list) {
       if (typeof tag !== 'string') continue;
       const button = document.createElement('button');
@@ -343,6 +452,24 @@
       button.textContent = 'تصفية بوسم: ' + tag;
       button.addEventListener('click', () => handleTagClick(tag));
       controls.appendChild(button);
+      if (editControls) {
+        const rename = document.createElement('button');
+        rename.type = 'button';
+        rename.className = 'tag-rename';
+        rename.setAttribute('data-tag', tag);
+        rename.setAttribute('aria-label', 'إعادة تسمية الوسم ' + tag);
+        rename.textContent = 'إعادة تسمية: ' + tag;
+        rename.addEventListener('click', handleRenameTagClick);
+        editControls.appendChild(rename);
+        const remove = document.createElement('button');
+        remove.type = 'button';
+        remove.className = 'tag-delete';
+        remove.setAttribute('data-tag', tag);
+        remove.setAttribute('aria-label', 'حذف الوسم ' + tag);
+        remove.textContent = 'حذف الوسم: ' + tag;
+        remove.addEventListener('click', handleDeleteTagClick);
+        editControls.appendChild(remove);
+      }
     }
     const bar = document.getElementById('tag-filter');
     if (bar) bar.hidden = list.length === 0;
@@ -463,6 +590,8 @@
     findLinkIndex,
     updateLinkById,
     deleteLinkById,
+    renameTag,
+    deleteTag,
     toggleFavoriteById,
     handleFavoriteClick,
     renderLinks,
@@ -470,6 +599,8 @@
     renderTags,
     handleTagClick,
     handleClearTagFilter,
+    handleRenameTagClick,
+    handleDeleteTagClick,
     filterLinksByTag,
     refreshView,
     startEdit,

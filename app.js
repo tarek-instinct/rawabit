@@ -3,6 +3,7 @@
 
   const STORAGE_KEY = 'rawabit.links';
   const TAG_SPLIT = /[,،]/;
+  const DUPLICATE_WARNING = 'هذا الرابط محفوظ مسبقاً. يمكنك حفظه مع ذلك.';
   let editingId = null;
   let activeTag = null;
   let searchQuery = '';
@@ -119,6 +120,19 @@
       }
     }
     return -1;
+  }
+
+  function findDuplicateLink(value, currentId) {
+    const url = validateUrl(value);
+    if (!url) return null;
+    const links = loadLinks();
+    for (const record of links) {
+      if (!record || typeof record !== 'object' || Array.isArray(record)) continue;
+      if (typeof record.url !== 'string' || record.url !== url) continue;
+      if (typeof currentId === 'string' && record.id === currentId) continue;
+      return record;
+    }
+    return null;
   }
 
   function updateLinkById(id, values) {
@@ -250,6 +264,12 @@
   function clearMessages() {
     showError('');
     showStatus('');
+  }
+
+  function handleUrlInput() {
+    const error = document.getElementById('error-message');
+    if (error && error.textContent === DUPLICATE_WARNING) showError('');
+    return true;
   }
 
   function startEdit(id) {
@@ -632,6 +652,9 @@
       return;
     }
 
+    const duplicate = findDuplicateLink(urlInput.value, editingId);
+    if (duplicate) showError(DUPLICATE_WARNING);
+
     if (editingId !== null) {
       const values = {
         url: urlInput.value,
@@ -646,6 +669,7 @@
       cancelEdit();
       refreshView();
       showStatus('تم حفظ التعديل بنجاح.');
+      if (duplicate) showError(DUPLICATE_WARNING);
       return;
     }
 
@@ -674,6 +698,8 @@
   function init() {
     const form = document.getElementById('add-link-form');
     if (form) form.addEventListener('submit', handleSubmit);
+    const urlField = document.getElementById('url');
+    if (urlField) urlField.addEventListener('input', handleUrlInput);
     const cancel = document.getElementById('cancel-edit');
     if (cancel) cancel.addEventListener('click', cancelEdit);
     const clear = document.getElementById('clear-tag-filter');
@@ -697,6 +723,7 @@
     collectTags,
     isValidRecord,
     findLinkIndex,
+    findDuplicateLink,
     updateLinkById,
     deleteLinkById,
     renameTag,
@@ -724,6 +751,7 @@
     startEdit,
     cancelEdit,
     handleSubmit,
+    handleUrlInput,
     init
   };
 

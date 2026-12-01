@@ -1,0 +1,4 @@
+lead_verdict_*.json
+.chrome-*-profile/
+test/__pycache__/
+opencode.json

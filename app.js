@@ -63,6 +63,29 @@
     }
   }
 
+  function serializeLinks() {
+    const links = loadLinks();
+    if (!Array.isArray(links)) return { json: null, count: 0, excluded: 0 };
+    const records = [];
+    let excluded = 0;
+    for (const record of links) {
+      if (!isValidRecord(record)) {
+        excluded += 1;
+        continue;
+      }
+      records.push({
+        id: record.id,
+        url: record.url,
+        title: record.title,
+        note: record.note,
+        tags: record.tags.slice(),
+        favorite: record.favorite,
+        createdAt: record.createdAt
+      });
+    }
+    return { json: JSON.stringify(records, null, 2), count: records.length, excluded: excluded };
+  }
+
   function validateUrl(value) {
     const trimmed = typeof value === 'string' ? value.trim() : '';
     if (!trimmed || !/^https?:\/\//i.test(trimmed)) return null;
@@ -319,6 +342,50 @@
     refreshView();
     showError('');
     showStatus('تم حذف الرابط بنجاح.');
+    return true;
+  }
+
+  function handleExportClick(event) {
+    if (event && typeof event.preventDefault === 'function') event.preventDefault();
+    clearMessages();
+    try {
+      window.localStorage.getItem(STORAGE_KEY);
+    } catch (error) {
+      showError('تعذر تصدير الروابط لأن قراءة التخزين غير متاحة.');
+      return false;
+    }
+    const result = serializeLinks();
+    if (!result || typeof result.json !== 'string') {
+      showError('تعذر تصدير الروابط. البيانات المحفوظة غير صالحة.');
+      return false;
+    }
+    if (result.count === 0) {
+      if (result.excluded > 0) showError('تعذر تصدير الروابط لأن السجلات المحفوظة غير صالحة.');
+      else showStatus('لا توجد روابط لتصديرها.');
+      return false;
+    }
+    let objectUrl = null;
+    let anchor = null;
+    try {
+      const blob = new Blob([result.json], { type: 'application/json' });
+      objectUrl = URL.createObjectURL(blob);
+      anchor = document.createElement('a');
+      anchor.href = objectUrl;
+      anchor.download = 'rawabit-links.json';
+      document.body.appendChild(anchor);
+      anchor.click();
+    } catch (error) {
+      if (anchor && anchor.parentNode) anchor.parentNode.removeChild(anchor);
+      if (objectUrl !== null) URL.revokeObjectURL(objectUrl);
+      showError('تعذر تصدير الروابط. حدث خطأ أثناء إنشاء ملف التنزيل.');
+      return false;
+    }
+    if (anchor && anchor.parentNode) anchor.parentNode.removeChild(anchor);
+    URL.revokeObjectURL(objectUrl);
+    let message = 'تم تصدير ' + result.count + ' من الروابط بنجاح بتاريخ ' +
+      new Date().toISOString().slice(0, 10) + '.';
+    if (result.excluded > 0) message += ' تم تجاهل ' + result.excluded + ' سجل غير صالح.';
+    showStatus(message);
     return true;
   }
 
@@ -710,6 +777,8 @@
     if (favorites) favorites.addEventListener('change', handleFavoritesChange);
     const sort = document.getElementById('sort-order');
     if (sort) sort.addEventListener('change', handleSortChange);
+    const exportButton = document.getElementById('export-links');
+    if (exportButton) exportButton.addEventListener('click', handleExportClick);
     refreshView();
     document.documentElement.dataset.appReady = 'true';
   }
@@ -718,6 +787,7 @@
     STORAGE_KEY,
     loadLinks,
     saveLinks,
+    serializeLinks,
     validateUrl,
     splitTags,
     collectTags,
@@ -729,6 +799,7 @@
     renameTag,
     deleteTag,
     toggleFavoriteById,
+    handleExportClick,
     handleFavoriteClick,
     renderLinks,
     renderTagControls,
